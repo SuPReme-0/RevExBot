@@ -1,0 +1,50 @@
+{
+  "id": "revexbot-ase-moe",
+  "title": "RevExBot: Full-Stack Humanoid Robotics & Deep RL (ASE vs. MoE)",
+  "status": "on-hold",
+  "role": "Lead Robotics & RL Systems Architect",
+  "timeline": { "start": "2026-05", "end": "2026-06", "current": false },
+  "repo_url": "https://github.com/priyanshu-ogdev/RevExBot",
+  "preview_url": "https://github.com/priyanshu-ogdev/RevExBot/blob/ase/docs/README.md",
+  "thumbnail_url": "https://raw.githubusercontent.com/priyanshu-ogdev/RevExBot/ase/docs/images/revexbot.webp",
+  "description": "An end-to-end humanoid robotics architecture spanning custom mechanical CAD/PCB hardware, automated online video motion harvesting, and physically simulated Deep Reinforcement Learning in NVIDIA Isaac Lab. Built to eliminate expensive motion-capture studios, the repository develops and contrasts two multi-skill control paradigms—a modular 5-Expert Mixture of Experts (MoE, main/moe branches) before converging onto a unified Adversarial Skill Embeddings policy (ASE, ase branch)—driving a 1.30 m, 39-DOF humanoid digital twin with dexterous hands toward safety-clamped ONNX edge deployment. Active engineering ran May–June 2026 and is finalized on hold prior to full-scale GPU training runs and physical fabrication.",
+  "detailed_architecture": {
+    "core_components": [
+      "ASE Unified Motion Brain (ase branch) — Replaces separate task controllers with a single policy conditioned on a 16-D continuous style manifold (VariationalMotionEncoder) and guided by a Spectral-Normalized Adversarial Motion Prior (ASEDiscriminator). Supports smooth skill blending via KNN-bounded latent mixup (k=5) so one compact network can transition across locomotion, combat, dance, and precision behaviors.",
+      "5-Expert Mixture of Experts (main/moe branches) — Contrasting modular baseline (RevExMoEPolicy + MoEPPOAgent) that trains five isolated specialist networks (Loco, Agile, Combat, Dance, Precision) over a unified 184-float observation vector, coordinated by a trainable Gating Router with Gumbel-Softmax noise, Soft Top-2 blending, and load-balancing auxiliary losses.",
+      "Automated Video-to-Kinematics Data Forge (revex_ext/pipeline/) — Removes mocap studio dependency by harvesting public YouTube tutorials (yt-dlp across 86 targeted queries with 80% fuzzy deduplication), segmenting clips on CPU-throttled Farneback optical-flow pauses, extracting 75 3D world landmarks (YOLOv8n-pose + MediaPipe Holistic with letterbox cropping), and applying analytical limb-plane Inverse Kinematics (stable arctan2 extremity math, URDF limit clamping, Savitzky-Golay smoothing, and SLERP transitions) to produce 39-DOF trajectories. (An alternative Qwen2.5-VL + SMPL-X + Numba DTW factory was also built on the moe branch).",
+      "Universal Motion Model (ASEHistoryPolicy) — Pairs a strictly Causal 1D-CNN history encoder (10-frame left-only padding so the robot tracks physical momentum without leaking future timesteps) with a Split-Head Actor (27 body DOFs vs. 12 finger DOFs) and Zoned Exploration noise. This architectural split protects delicate finger control from massive leg/torso torque gradients, while an Asymmetric Critic uses privileged simulator physics during training only.",
+      "Manufacturable Humanoid Twin & Edge Hardware (assets/, hardware/) — Co-designed alongside the AI stack: a 1.30 m, 34.25 kg URDF/Xacro robot (39 actuated DOFs + 30 mimic hand joints across 106 links), a 170-part STEP fabrication BOM (CNC 7075 aluminum, MJF PA12 nylon, 316L stainless SLM, OTS), a custom KiCad 8 carrier PCB for the Radxa CM5 with an onboard LSM6DSV IMU, and a Linux Device Tree Overlay routing 6 CAN-FD buses (3 native + 3 SPI MCP2518FD)."
+    ],
+    "optimization_highlights": [
+      "Dual-Scaler Mixed Precision for Single-Workstation Scale — Integrates PyTorch Automatic Mixed Precision (torch.cuda.amp.autocast) with separate GradScalers for policy and discriminator inside the PPO loop, targeting 8,192 Phase-1 or 4,096 Phase-2 ASE environments (and 16,384 in MoE configs) on a 48 GB RTX 6000 Ada workstation.",
+      "Zero-Fragmentation O(1) Motion Library Manager — Pre-allocates padded motion tensors on host RAM and executes a single one-shot GPU upload at startup, enabling constant-time O(1) vectorized phase advancement and transition sampling without runtime VRAM fragmentation.",
+      "Momentum-Stabilized Adversarial Training (TTUR + Accuracy Gating) — Uses SGD with Momentum (0.9) and Two-Time-Scale Update Rule learning rates (1e-3 policy vs. 1e-4 discriminator), automatically pausing discriminator updates above 85% accuracy so the style critic never overwhelms policy learning.",
+      "Sim-to-Real Hardening & Safety-Locked ONNX Export — Randomizes mass (±20%), CoM, actuator PD gains (2–6s intervals), lateral velocity pushes, low 'ice-finger' friction (0.1–0.4), and 1–2 step action delays in simulation; strips the critic and bakes [-1, 1] tanh clamping directly into an Opset 17 ONNX graph for safe edge servo control."
+    ],
+    "mathematical_rigor": [
+      "Reset Teleportation Mask & 1-Lipschitz Continuity — Filters out episode-reset boundaries (1 - done mask) in both Generalized Advantage Estimation (GAE) and the Spectral-Normalized AMP Discriminator batch so discontinuous reset 'teleportations' never corrupt smoothness or reward gradients.",
+      "Singularity-Safe Analytical IK & NaN-Free Squashed Sampling — Solves limb kinematics via orthogonal plane normals and arctan2 projections clipped strictly to URDF bounds, paired with ±0.999 pre-atanh clamping and orthogonal weight initialization to prevent NaN gradient collapses under TanhTransform Gaussian distributions.",
+      "Deterministic Ground-Truth Kinematic QA — Provides a PhysX PD motion-library visualizer (play_motion.py) with time-dilation frame synchronization alongside structural JSON validators and pre-train sanity checks to verify IK quality before expending long GPU compute runs."
+    ]
+  },
+  "tech_stack": [
+    "PyTorch (PPO / AMP / ASE)",
+    "NVIDIA Isaac Lab & PhysX",
+    "SKRL & RL-Games",
+    "ONNX (Opset 17)",
+    "YOLOv8n-pose & MediaPipe",
+    "OpenCV & FFmpeg",
+    "SciPy & NumPy",
+    "Xacro / URDF / MuJoCo MJCF",
+    "KiCad 8 & Linux Device Tree (Radxa CM5)"
+  ],
+  "metrics": {
+    "robot_platform": "1.30 m, 34.25 kg humanoid — 39 actuated DOFs + 30 mimic hand joints (106 links)",
+    "hardware_readiness": "170-part STEP fabrication BOM (ALU 7075, MJF PA12, 316L SLM, OTS) + KiCad 8 Radxa CM5 PCB with 6× CAN-FD buses",
+    "simulation_architecture": "Configured for 8,192 envs (Phase 1) / 4,096 envs (Phase 2 ASE) / 16,384 envs (MoE) at 200 Hz PhysX & 50 Hz policy",
+    "data_pipeline_coverage": "86 targeted YouTube queries across 12 skill categories; 75 3D landmarks retargeted to 39 URDF DOFs",
+    "project_status": "Architecture, CAD/PCB, and pipelines engineered (May–Jun 2026); on hold prior to GPU training runs & fabrication"
+  },
+  "layout": "left"
+}

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RevExBot — Finalized Design &amp; Architectural Overview</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #111827;
+      --surface-2: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #76b900;
+      --purple: #a78bfa;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.02em; color: var(--text); }
+    .brand span { color: var(--cyan); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.9rem; align-items: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em;
+      background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .hero {
+      display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center;
+      background: linear-gradient(145deg, rgba(17,24,39,0.95), rgba(15,23,42,0.95));
+      border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 28px;
+    }
+    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+    .hero h1 { font-size: 2.05rem; line-height: 1.2; margin: 12px 0 14px; }
+    .hero p { color: var(--muted); font-size: 0.98rem; margin-bottom: 16px; }
+    .hero-img {
+      width: 100%; border-radius: 12px; border: 1px solid var(--border);
+      display: block; cursor: zoom-in;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn {
+      display: inline-block; padding: 9px 16px; border-radius: 8px; font-size: 0.88rem;
+      font-weight: 600; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    }
+    .btn.primary { background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: var(--cyan); }
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 32px;
+    }
+    @media (max-width: 900px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .metric-val { font-size: 1.35rem; font-weight: 800; color: var(--cyan); margin-bottom: 4px; }
+    .metric-lbl { font-size: 0.83rem; color: var(--muted); }
+    .audience-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 22px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      cursor: pointer; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 0.85rem;
+    }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--cyan); }
+    .section { margin-bottom: 36px; }
+    .section-title {
+      font-size: 1.35rem; margin-bottom: 6px; display: flex; align-items: center; gap: 10px;
+    }
+    .section-sub { color: var(--muted); font-size: 0.93rem; margin-bottom: 18px; }
+    .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    @media (max-width: 820px) { .card-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+    }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; color: var(--text); }
+    .tag {
+      display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 6px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .tag.exec { background: rgba(118, 185, 0, 0.16); color: var(--green); }
+    .tag.tech { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+    .tag.hw { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
+    .exec-note {
+      background: rgba(118, 185, 0, 0.08); border-left: 3px solid var(--green);
+      padding: 10px 12px; border-radius: 6px; font-size: 0.88rem; color: #dbeafe; margin: 10px 0;
+    }
+    .tech-note {
+      background: rgba(56, 189, 248, 0.07); border-left: 3px solid var(--cyan);
+      padding: 10px 12px; border-radius: 6px; font-size: 0.86rem; color: var(--muted); margin: 10px 0;
+    }
+    .diagram-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .diagram-box img { width: 100%; border-radius: 8px; display: block; cursor: zoom-in; }
+    .diagram-caption { color: var(--muted); font-size: 0.84rem; margin-top: 10px; }
+    table {
+      width: 100%; border-collapse: collapse; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 0.9rem;
+    }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--surface-2); color: var(--cyan); font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+    ul { padding-left: 18px; color: var(--muted); font-size: 0.9rem; }
+    li { margin-bottom: 6px; }
+    code {
+      background: rgba(148, 163, 184, 0.14); padding: 1px 6px; border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84em; color: #e2e8f0;
+    }
+    .footer {
+      border-top: 1px solid var(--border); padding-top: 20px; margin-top: 40px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      color: var(--muted); font-size: 0.85rem;
+    }
+    .hidden { display: none !important; }
+    #lightbox {
+      position: fixed; inset: 0; background: rgba(5, 8, 15, 0.92);
+      display: none; align-items: center; justify-content: center; padding: 24px; z-index: 999; cursor: zoom-out;
+    }
+    #lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 10px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">RevEx<span>Bot</span> • Design &amp; Architectural Overview</div>
+      <nav class="nav-links">
+        <span class="badge">Project On Hold • Design Freeze (Jun 2026)</span>
+        <a href="https://github.com/priyanshu-ogdev/RevExBot" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="ARCHITECTURE.md">Markdown Spec</a>
+        <a href="ROADMAP_AND_GAPS.md">Resumption Audit</a>
+        <a href="PORTFOLIO_ENTRY.json">Portfolio JSON</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <span class="badge">Finalized Blueprint • May – June 2026</span>
+        <h1>Full-Stack Humanoid Robotics: From Online Video &amp; CAD to Deep RL</h1>
+        <p>
+          <strong>RevExBot</strong> unites a manufacturable <strong>1.30 m, 39-DOF humanoid robot</strong> with an automated video-to-kinematics data pipeline and NVIDIA Isaac Lab reinforcement learning. Rather than relying on expensive motion-capture studios, it turns public video into physics-safe robot trajectories and contrasts two control paradigms: <strong>Mixture of Experts (MoE)</strong> vs. <strong>Adversarial Skill Embeddings (ASE)</strong>.
+        </p>
+        <div class="cta-row">
+          <a class="btn primary" href="https://github.com/priyanshu-ogdev/RevExBot/tree/ase" target="_blank" rel="noopener">View ASE Branch (Primary)</a>
+          <a class="btn" href="https://github.com/priyanshu-ogdev/RevExBot/tree/main" target="_blank" rel="noopener">View MoE Branch (main)</a>
+          <a class="btn" href="#final-verdict">Finalized Thesis</a>
+        </div>
+      </div>
+      <div>
+        <img class="hero-img" src="images/revexbot-showcase.png" alt="RevExBot Humanoid Showcase Render" onclick="openLightbox(this.src)" />
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-val">1.30 m / 34.25 kg</div>
+        <div class="metric-lbl">39 Actuated DOFs + 30 Mimic Hand Joints across 106 URDF links</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">170 STEP + KiCad 8</div>
+        <div class="metric-lbl">Fabrication BOM (ALU/MJF/SLM/OTS) + Radxa CM5 6× CAN-FD PCB</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">86 Queries → 39 DOFs</div>
+        <div class="metric-lbl">Zero-mocap Data Forge: YouTube → Farneback → YOLOv8/MediaPipe → IK</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">4k – 16k Envs</div>
+        <div class="metric-lbl">Configured Isaac Lab scale (8,192 / 4,096 ASE; 16,384 MoE) at 200 Hz PhysX</div>
+      </div>
+    </section>
+
+    <div class="audience-bar">
+      <div>
+        <strong>Perspective Filter:</strong> Read both business rationale &amp; engineering depth, or focus on one lens.
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setLens('all', this)">Dual View (Management + Tech)</button>
+        <button class="tab-btn" onclick="setLens('exec', this)">Management / Product View</button>
+        <button class="tab-btn" onclick="setLens('tech', this)">Technical / Engineering View</button>
+      </div>
+    </div>
+
+    <section class="section">
+      <h2 class="section-title">End-to-End System Architecture</h2>
+      <p class="section-sub">Click either diagram to enlarge. Left-to-right flow connects raw video harvesting, dual simulation paradigms, Sim-to-Real hardening, and physical hardware.</p>
+      <div class="card-grid">
+        <div class="diagram-box">
+          <img src="images/revexbot-architecture.png" alt="RevExBot System Architecture Diagram" onclick="openLightbox(this.src)" />
+          <div class="diagram-caption"><strong>System Flow:</strong> Video Data Forge (left) feeds modular MoE (<code>main</code>/<code>moe</code>) and unified ASE (<code>ase</code>) training loops, exporting safety-bounded ONNX graphs to the physical robot twin.</div>
+        </div>
+        <div class="diagram-box">
+          <img src="images/revexbot-cad-kinematics.png" alt="RevExBot URDF CAD Digital Twin" onclick="openLightbox(this.src)" />
+          <div class="diagram-caption"><strong>Physical Twin (RVX1):</strong> Rendered directly from <code>assets/urdf/revexbot1.urdf</code> and STL meshes—highlighting HRI-derived dexterous hands (cyan) and foot contact links (green).</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="final-verdict">
+      <h2 class="section-title">Finalized Project Idea: Why MoE Converged to ASE</h2>
+      <p class="section-sub">Before placing the repository on hold in June 2026, the design converged from two competing RL prototypes into a single finalized architectural thesis.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Design Axis</th>
+            <th>Paradigm A: 5-Expert MoE (<code>main</code> / <code>moe</code>)</th>
+            <th>Paradigm B: Unified ASE (<code>ase</code> — Finalized Primary)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Core Concept</strong></td>
+            <td>Train 5 isolated specialist policies (<code>Loco</code>, <code>Agile</code>, <code>Combat</code>, <code>Dance</code>, <code>Precision</code>) and blend top-2 outputs via a trainable SKRL Gating Router.</td>
+            <td>Train a single Universal Motion Model (<code>ASEHistoryPolicy</code>) conditioned on a 16-D continuous style space (<code>z</code>) learned via a spectral-normalized motion discriminator.</td>
+          </tr>
+          <tr>
+            <td><strong>Management / Cost Impact</strong></td>
+            <td>High modularity per skill, but requires managing 5 checkpoints, 5 observation normalizers, and multi-stage router distillation.</td>
+            <td>One unified network to train, validate, export to ONNX, and deploy on edge compute—cutting operational complexity while supporting smooth cross-skill transitions.</td>
+          </tr>
+          <tr>
+            <td><strong>Engineering Design</strong></td>
+            <td>184-float parity observation schema across tasks (zero-pad sinks), Gumbel-Softmax noisy routing, load-balancing + virtual-opponent losses.</td>
+            <td>10-frame strictly causal 1D-CNN history, Split-Head Body (27) / Hand (12) actor, Zoned Exploration, Asymmetric Critic, TTUR SGD, and Reset Teleportation Mask.</td>
+          </tr>
+          <tr>
+            <td><strong>Final Verdict</strong></td>
+            <td>Preserved on <code>main</code>/<code>moe</code> as the modular specialist benchmark and VLM Tick-Tock automation prototype.</td>
+            <td><strong>Finalized direction</strong> for unified whole-body + dexterous control on workstation GPU (RTX 6000 Ada) and Radxa CM5 edge inference.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Four Core Engineering Pillars</h2>
+      <div class="card-grid">
+        <div class="card">
+          <span class="tag exec">Pillar 1 • Cost &amp; Data Automation</span>
+          <h3>Universal Motion Forge (Zero-Mocap Pipeline)</h3>
+          <div class="exec-note lens-exec">
+            <strong>For Management:</strong> Eliminates $50k–$250k motion-capture studio overhead by turning freely available online tutorials (martial arts, agility, dance, tool handling) into standardized robot training data.
+          </div>
+          <div class="tech-note lens-tech">
+            <strong>Technical Stack:</strong> <code>scrape_youtube.py</code> (86 queries, 80% fuzzy dedup) → <code>ingest_media.py</code> (CPU-throttled Farneback optical flow pause cuts) → <code>extract_kinematics.py</code> (YOLOv8n-pose + 512×512 letterboxed MediaPipe 75 landmarks + fist occlusion fallback) → <code>retarget_urdf.py</code> (plane IK + <code>arctan2</code> extremity math + Savitzky-Golay smoothing + URDF clamping) → <code>build_library.py</code> (within-category SLERP transitions + 16-D VIB codes).
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag tech">Pillar 2 • Neural Control &amp; Safety Math</span>
+          <h3>Universal Motion Model &amp; Adversarial Stability</h3>
+          <div class="exec-note lens-exec">
+            <strong>For Management:</strong> Prevents common robotics AI failures—like unstable jitter, hand damage from leg torques, or training crashes—so expensive multi-hour GPU training cycles stay predictable.
+          </div>
+          <div class="tech-note lens-tech">
+            <strong>Technical Stack:</strong> Strictly left-padded <code>CausalHistoryEncoder</code> (no future leakage) + Split-Head Actor (27 body vs. 12 finger DOFs) + Zoned Exploration (arms std≈1.0, hands std≈0.1) + Asymmetric Critic. Training uses dual AMP <code>GradScaler</code>s, TTUR SGD (1e-3 / 1e-4, momentum 0.9), accuracy-gated discriminator updates (≤85%), Spectral Normalization, <code>±0.999</code> pre-<code>atanh</code> clamping, and a <code>1 - done</code> Reset Teleportation Mask.
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag tech">Pillar 3 • Sim-to-Real &amp; Edge Deployment</span>
+          <h3>Domain Randomization &amp; Bounded ONNX Export</h3>
+          <div class="exec-note lens-exec">
+            <strong>For Management:</strong> Policies are stress-tested against heavy payloads, slippery fingers, sensor noise, and communication delays in simulation before ever touching physical actuators.
+          </div>
+          <div class="tech-note lens-tech">
+            <strong>Technical Stack:</strong> 200 Hz PhysX / 50 Hz policy decimation with ±20% mass, ±2 cm CoM, 2–6 s PD gain randomization, lateral pushes, "ice-finger" friction (0.1–0.4), and 1–2 step action lag. <code>export_onnx.py</code> strips the critic and bakes <code>tanh</code> bounds into an ONNX Opset 17 actor graph (<code>[-1, 1]</code>). <code>play_motion.py</code> provides time-dilation-synced PhysX playback before GPU runs.
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="tag hw">Pillar 4 • Manufacturable Hardware Twin</span>
+          <h3>RVX1 Mechanical Vault &amp; Radxa CM5 MCB</h3>
+          <div class="exec-note lens-exec">
+            <strong>For Management:</strong> Unlike simulation-only AI demos, the software is co-designed around a real, quote-ready 170-part mechanical BOM and custom control board ready for fabrication partners.
+          </div>
+          <div class="tech-note lens-tech">
+            <strong>Technical Stack:</strong> <code>master_assembly.xacro</code> + <code>hri_hand.xacro</code> → <code>revexbot1.urdf</code> (1.30 m, 34.25 kg, 39 actuated DOFs). 170 STEP parts grouped into <code>ALU_7075</code> (39), <code>MJF_PA12</code> (44), <code>SML_316L</code> (20), and <code>OFF_THE_SHELF</code> (67). Custom KiCad 8 Radxa CM5 carrier PCB (LCSC BOM, <code>LSM6DSV</code> IMU) with <code>mcb-io.dts</code> exposing 6× CAN-FD buses (3 native + 3 SPI <code>MCP2518FD</code>) and XT30(2+2) WireViz harness.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Current Freeze Status &amp; Resumption Plan</h2>
+      <div class="card">
+        <p style="margin-bottom: 10px; color: var(--muted);">
+          <strong>Honest Readiness Snapshot:</strong> The CAD/STEP vault, KiCad 8 PCB, URDF/Xacro digital twin, Data Forge scripts, and both RL architectures (`moe` and `ase`) are complete and versioned in Git. Large-scale GPU training runs, `.usd` / `unified_motion_library.json` generation, and physical PCB/CNC ordering are intentionally deferred while the project is <strong>on hold</strong>.
+        </p>
+        <ul>
+          <li><strong>Step 1 (Code Wiring):</strong> Fix the 6 static pre-train items documented in <a href="ROADMAP_AND_GAPS.md"><code>docs/ROADMAP_AND_GAPS.md</code></a> (align <code>models/ase_policy</code> imports, <code>act_dim</code> init signature, <code>is_loco_mode</code> init, <code>revexbot.usd</code> naming, and <code>setup.py</code> package mapping).</li>
+          <li><strong>Step 2 (Pre-Train QA):</strong> Generate the Isaac Sim USD asset, run <code>pytest revex_ext/tests/</code> inside the <code>isaaclab</code> environment, build the motion library via <code>forge.bat</code>, and visually inspect IK fidelity in <code>play_motion.py</code>.</li>
+          <li><strong>Step 3 (Train &amp; Deploy):</strong> Execute Phase 1 rough-terrain locomotion → Phase 2 ASE style training, export <code>ase_policy.onnx</code>, and begin physical RVX1 fabrication &amp; Radxa CM5 bench bring-up.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>RevExBot • Apache 2.0 License • Created May–June 2026 (On Hold)</div>
+      <div><a href="https://github.com/priyanshu-ogdev/RevExBot" target="_blank" rel="noopener">github.com/priyanshu-ogdev/RevExBot</a></div>
+    </footer>
+  </div>
+
+  <div id="lightbox" onclick="this.style.display='none'">
+    <img id="lightbox-img" src="" alt="Enlarged diagram" />
+  </div>
+
+  <script>
+    function setLens(mode, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.lens-exec').forEach(el => {
+        el.classList.toggle('hidden', mode === 'tech');
+      });
+      document.querySelectorAll('.lens-tech').forEach(el => {
+        el.classList.toggle('hidden', mode === 'exec');
+      });
+    }
+    function openLightbox(src) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lightbox-img').src = src;
+      lb.style.display = 'flex';
+    }
+  </script>
+</body>
+</html>
